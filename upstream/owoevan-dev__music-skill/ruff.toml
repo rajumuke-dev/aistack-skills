@@ -1,0 +1,21 @@
+# Ruff's settings for the code (https://docs.astral.sh/ruff/): CONTRIBUTING.md has the command, and CI runs it.
+line-length = 120
+target-version = "py310"
+# What is not read, and nothing else: a contributor's environment; each example's script, as its author left it; and the pages,
+# whose code the formatter would lay out too: it is laid out there for reading, and two of them are written by a tool
+# (tests/helpers_reference.py). Ruff's own list (build, dist and more) and .gitignore are left out of it: either would keep a
+# file of the repository from being read, with no word of it.
+exclude = [".venv", "examples/*", "*.md"]
+respect-gitignore = false
+
+[lint]
+# F: a name that is not defined, an import or a variable that nothing uses, a faulty format string. PLR0915: a function
+# of more statements than the longest one when the rule came in (a check of the review area, 518 by Ruff's count),
+# rounded up to the next ten: none grows past that.
+select = ["F", "PLR0915"]
+
+[lint.pylint]
+max-statements = 520
+
+[format]
+quote-style = "single"
