@@ -1,0 +1,3 @@
+# Copied from other repositories: leave out of GitHub's language statistics.
+/skills/** linguist-vendored
+/upstream/** linguist-vendored

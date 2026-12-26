@@ -1,0 +1,7 @@
+# Keep every rule anchored to the root or scripts/: a broad rule would also hide files that belong to copied skills.
+/.env
+/.venv/
+/.DS_Store
+/.idea/
+/.vscode/
+/scripts/**/__pycache__/

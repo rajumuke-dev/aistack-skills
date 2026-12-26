@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Validate · Test · ShellCheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: | # everything but upstream/, which is large and not checked
+            .github
+            scripts
+            skills
+      - run: python3 scripts/validate.py
+      - run: python3 -m unittest discover scripts/tests
+      - run: shellcheck install.sh

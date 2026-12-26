@@ -1,0 +1,52 @@
+name: Bug report
+description: The installer, the sync or a listing is not working as expected
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If a skill itself gives bad results, please report it to its original repository (see `AISTACK_SOURCE.md` in the skill's folder), because skills are copied from there.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What is affected?
+      options:
+        - Installer (install.sh)
+        - A skill's copy, credit or licence
+        - Sync or checks (scripts/)
+        - Docs
+        - Something else
+    validations:
+      required: true
+  - type: input
+    id: skill
+    attributes:
+      label: Skill id
+      description: If it concerns one skill
+      placeholder: conventional-commits
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the exact command
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the full output
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and shell
+      placeholder: macOS 15, zsh

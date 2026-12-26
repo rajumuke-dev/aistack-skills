@@ -1,0 +1,37 @@
+name: Suggest a skill
+description: Suggest an open-source skill to add
+title: "[Skill]: "
+labels: ["new skill"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Link to the skill
+      description: The folder that contains SKILL.md
+      placeholder: https://github.com/owner/repo/tree/main/skills/my-skill
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence
+      description: Without a licence that allows redistribution, we can only link to it
+      placeholder: MIT
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What does it do, and who is it for?
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: It isn't already in manifest.json
+          required: true
+        - label: I have read the skill and its scripts
+          required: true
+        - label: I am the author, or I'd like to open the pull request myself
