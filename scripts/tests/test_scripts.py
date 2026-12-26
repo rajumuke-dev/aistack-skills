@@ -1,5 +1,5 @@
 """Run with: python3 -m unittest discover scripts/tests"""
-import json, sys, tempfile, unittest
+import json, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
@@ -63,6 +63,28 @@ class CopyTreeTest(unittest.TestCase):
             sync.copy_tree(skill, t / "out", repo)
             self.assertEqual(sorted(p.name for p in (t / "out").iterdir()), ["SKILL.md", "shared.md"])
             self.assertFalse((t / "out" / "shared.md").is_symlink())
+
+class InstallHelpTest(unittest.TestCase):
+    INSTALL = Path(__file__).resolve().parents[2] / "install.sh"
+
+    def run_install(self, *args):
+        # An empty PATH means any git call would fail, so success proves nothing was cloned.
+        with tempfile.TemporaryDirectory() as t:
+            return subprocess.run(["/bin/sh", str(self.INSTALL), *args], env={"PATH": t},
+                                  capture_output=True, text=True)
+
+    def test_help_prints_usage_and_exits_zero(self):
+        for flag in ("-h", "--help"):
+            r = self.run_install(flag)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("usage:", r.stdout)
+            self.assertIn(".claude/skills", r.stdout)
+            self.assertIn("example", r.stdout.lower())
+
+    def test_no_arguments_still_fails(self):
+        r = self.run_install()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("usage:", r.stdout)
 
 if __name__ == "__main__":
     unittest.main()
