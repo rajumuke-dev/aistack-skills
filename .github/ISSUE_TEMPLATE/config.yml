@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Contributing guide
+    url: https://github.com/Sandipxg/aistack-skills/blob/main/CONTRIBUTING.md
+    about: Please read the contributing guide before opening an issue
+  - name: Report a security problem or a malicious skill
+    url: https://github.com/Sandipxg/aistack-skills/security/advisories/new
+    about: Please report these privately, not in a public issue

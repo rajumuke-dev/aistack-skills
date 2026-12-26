@@ -1,0 +1,45 @@
+# "/assign" and "/unassign" comments on issues. Limits each contributor to 2 open issues at a time.
+name: Assign issues
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  issues: write
+
+jobs:
+  assign:
+    if: >-
+      !github.event.issue.pull_request && github.event.issue.state == 'open' &&
+      (startsWith(github.event.comment.body, '/assign') || startsWith(github.event.comment.body, '/unassign'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: assign-${{ github.event.issue.number }}
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const LIMIT = 2;
+            const command = context.payload.comment.body.trim();
+            const user = context.payload.comment.user.login;
+            const issue = { ...context.repo, issue_number: context.issue.number };
+            const say = (body) => github.rest.issues.createComment({ ...issue, body });
+
+            if (command === "/unassign") {
+              return github.rest.issues.removeAssignees({ ...issue, assignees: [user] });
+            }
+            if (command !== "/assign") return;
+
+            // Read the issue again: someone may have been assigned since the comment was posted.
+            const { data } = await github.rest.issues.get(issue);
+            const taken = data.assignees.map((a) => a.login);
+            if (taken.includes(user)) return;
+            if (taken.length) return say(`@${user} this one is already assigned. Please pick another open issue.`);
+
+            const open = await github.paginate(github.rest.issues.listForRepo, { ...context.repo, state: "open", assignee: user, per_page: 100 });
+            if (open.filter((i) => !i.pull_request).length >= LIMIT) {
+              return say(`@${user} you already have ${LIMIT} open issues. Finish one, or comment \`/unassign\` on it, then try again.`);
+            }
+            await github.rest.issues.addAssignees({ ...issue, assignees: [user] });
+            await say(`@${user} it's yours. Please open a pull request (a draft is fine) within 7 days. [CONTRIBUTING.md](https://github.com/${context.repo.owner}/${context.repo.repo}/blob/main/CONTRIBUTING.md) explains how, and you can ask questions here.`);
