@@ -47,6 +47,46 @@ class ValidateTest(unittest.TestCase):
         linked = {**ENTRY, "slug": "app", "status": "linked", "url": "https://example.com"}
         self.assertEqual(self.run_on(ENTRY, linked), ["app: linked skill has no 'reason'"])
 
+    def test_valid_pack(self):
+        (self.skill / "SKILL.md").unlink()
+        (self.skill / "inner").mkdir()
+        (self.skill / "inner" / "SKILL.md").write_text("---\nname: inner\ndescription: x\n---\n")
+        self.assertEqual(self.run_on({**ENTRY, "kind": "pack"}), [])
+
+    def test_missing_skill_md(self):
+        (self.skill / "SKILL.md").unlink()
+        self.assertEqual(self.run_on(ENTRY),
+                         ['demo: no SKILL.md (a folder of several skills needs "kind": "pack")'])
+
+    def test_pack_without_skill_md(self):
+        (self.skill / "SKILL.md").unlink()
+        self.assertEqual(self.run_on({**ENTRY, "kind": "pack"}), ["demo: pack contains no SKILL.md"])
+
+    def test_short_commit(self):
+        self.assertEqual(self.run_on({**ENTRY, "commit": "abc1234"}),
+                         ["demo: 'commit' must be the full 40-character upstream commit"])
+
+    def test_unknown_status(self):
+        self.assertEqual(self.run_on({**ENTRY, "status": "bogus"}, only=("demo",)),
+                         ["demo: unknown status 'bogus' (use 'copied' or 'linked')"])
+
+    def test_wrong_dir(self):
+        self.assertEqual(self.run_on({**ENTRY, "dir": "skills/other"}), ["demo: dir must be 'skills/demo'"])
+
+    def test_invalid_slug(self):
+        self.assertEqual(self.run_on({**ENTRY, "slug": "Bad_Slug"}, only=("Bad_Slug",)),
+                         ["Bad_Slug: slug must be lowercase words joined by single hyphens"])
+
+    def test_manifest_not_json(self):
+        (self.root / "manifest.json").write_text("{not json")
+        found = validate.validate(self.root)
+        self.assertEqual(len(found), 1)
+        self.assertTrue(found[0].startswith("manifest.json: not valid JSON"))
+
+    def test_no_frontmatter(self):
+        (self.skill / "SKILL.md").write_text("Just text, no frontmatter\n")
+        self.assertEqual(self.run_on(ENTRY), ["demo: SKILL.md has no frontmatter"])
+
 class CopyTreeTest(unittest.TestCase):
     def test_links_leaving_the_clone_are_skipped(self):
         with tempfile.TemporaryDirectory() as t:
