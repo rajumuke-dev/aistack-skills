@@ -85,11 +85,13 @@ if ($Skills.Count) { $selected = @($selected | Where-Object { $Skills -contains 
 
 function Get-Target([string]$a) {
     $u = $HOME; $p = $Project
+    $claude = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { "$u\.claude" }
+    $xdg = if ($env:XDG_CONFIG_HOME) { $env:XDG_CONFIG_HOME } else { "$u\.config" }
     $map = @{
-        "claude:user" = "$u\.claude\skills";            "claude:project" = "$p\.claude\skills"
+        "claude:user" = "$claude\skills";               "claude:project" = "$p\.claude\skills"
         "agents:user" = "$u\.agents\skills";            "agents:project" = "$p\.agents\skills"
         "codex:user" = "$u\.agents\skills";             "codex:project" = "$p\.agents\skills"
-        "opencode:user" = "$u\.config\opencode\skills"; "opencode:project" = "$p\.opencode\skills"
+        "opencode:user" = "$xdg\opencode\skills";       "opencode:project" = "$p\.opencode\skills"
         "gemini:user" = "$u\.gemini\skills";            "gemini:project" = "$p\.gemini\skills"
         "copilot:user" = "$u\.copilot\skills";          "copilot:project" = "$p\.github\skills"
         "cursor:user" = "$u\.cursor\skills";            "cursor:project" = "$p\.cursor\skills"
@@ -122,7 +124,12 @@ foreach ($a in $Agent) {
         }
         if (-not $Uninstall) {
             if ($Link) { New-Item -ItemType Junction -Path $target -Target $s.FullName | Out-Null }
-            else { Copy-Item -LiteralPath $s.FullName -Destination $target -Recurse -Exclude "__pycache__", "*.pyc" }
+            else {
+                Copy-Item -LiteralPath $s.FullName -Destination $target -Recurse -Exclude "__pycache__", "*.pyc"
+                # -Exclude skips the cached files but still creates their empty folders.
+                Get-ChildItem -LiteralPath $target -Directory -Recurse -Filter "__pycache__" |
+                    Remove-Item -Recurse -Force
+            }
         }
         $n++
     }

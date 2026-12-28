@@ -18,7 +18,7 @@ measurement (`analyze`, a receipt) or the user's listening asks for it.
 
 ## Choosing a part's treatment
 
-Every part is checked before the first round, and one decision records the shared choices and the exceptions, with their reasons. Name first the parts that carry the low end: the bass and the kick in a band, the left hand of a solo piano, the bass line or a drone in folk. Every other part takes a high-pass about an octave under its lowest sounding note ([Correcting first](#correcting-first)). Where parts crowd one range (a bass and two frame drums, say), keep one in front and lower the others' level, cut their lows or move them in register; a cut answers a particular clash, and a doubling meant as one may share a register. A part's place is its pan, its send and, in the bus chain, its `space` or `depth_m` ([performance-and-mix.md](performance-and-mix.md)); its send alone, a recorded room or a patch's own reverb may already give it. Character (colour, modulation, lo-fi, strong compression, Surge XT's and the Airwindows effects) goes where a part carries the piece; where the style's sound calls for it, on as many parts as it does (a lo-fi piece's tape wobble on the keys or guitar, or a little on the whole mix: [beats.md](beats.md); synthwave's chorus on its polysynths and dub's delay and reverb on percussion and melody alike: [style-map-electronic.md](style-map-electronic.md)); and where `analyze` finds a part masked or harsh. Each takes a tool the search below lists for its role and style, its references (a `duck.by`, a bus) set to this piece's parts and the project validated before the decision is written. Acoustic styles leave most of the work to the room and the correction.
+Every part is checked before the first render, and one decision records the shared choices and the exceptions, with their reasons. Name first the parts that carry the low end: the bass and the kick in a band, the left hand of a solo piano, the bass line or a drone in folk. Every other part takes a high-pass about an octave under its lowest sounding note ([Correcting first](#correcting-first)). Where parts crowd one range (a bass and two frame drums, say), keep one in front and lower the others' level, cut their lows or move them in register; a cut answers a particular clash, and a doubling meant as one may share a register. A part's place is its pan, its send and, in the bus chain, its `space` or `depth_m` ([performance-and-mix.md](performance-and-mix.md)); its send alone, a recorded room or a patch's own reverb may already give it. Character (colour, modulation, lo-fi, strong compression, Surge XT's and the Airwindows effects) goes where a part carries the piece; where the style's sound calls for it, on as many parts as it does (a lo-fi piece's tape wobble on the keys or guitar, or a little on the whole mix: [beats.md](beats.md); synthwave's chorus on its polysynths and dub's delay and reverb on percussion and melody alike: [style-map-electronic.md](style-map-electronic.md)); and where `analyze` finds a part masked or harsh. Each takes a tool the search below lists for its role and style, its references (a `duck.by`, a bus) set to this piece's parts and the project validated before the decision is written. Acoustic styles leave most of the work to the room and the correction.
 
 The tools a part can take are many (the skill's own mix fields and effects, nineteen Surge XT Effects types and 75 Airwindows
 algorithms, 115 in all), and most are named so that the name does not say what they do. `studio.py effects` searches the
@@ -76,7 +76,8 @@ A part's raw take passes through these, in this order (musiclib/render.py), each
 4. the effects (`effects`), in the order listed: chorus, phaser, bitcrush, tremolo, flanger;
 5. the compressor (`compressor`);
 6. Surge XT's effects (`surge_fx`) or VST3 effects of your own (`vst3_fx`: a part takes one of the two), in the order listed,
-   then a 5 Hz DC filter and the part brought back to the level it entered the chain at;
+   then a 5 Hz DC filter and the part brought back to the level it entered the chain at; then the effects of plugins that
+   run code (`plugin_fx`, 0.18), in the order listed;
 7. its width and its static pan (a part on the stage or one that moves takes its place instead, after the automation), its
    automation, its stage position or movement, then the production tools (wow and flutter, filter sweep, saturation, gate by
    pattern, delay, ducking);
@@ -257,11 +258,12 @@ marks each (`repeat` and `varies_when` in [surge-fx.json](surge-fx.json)):
 - **By design, new each time** (`varies_when`): Tape with `degrade_depth` above 0, the combulator with `input_extra_noise` above
   0, the spring reverb with `modulation_chaos` above 0 or `modulation_knock` on, the flanger and phaser with the Noise or Sample &
   Hold waveform. Measured: Tape's degrade made two renders differ throughout, 1.5 dB under the output at 50 %.
-- **To within rounding**: Tape at `degrade_depth` 0, last in its chain. After 4 s of silence processed first (every effect of
-  the second part gets that pre-roll; part one's thirteen keep the host's four blocks, so their modulation stands where it
-  stood), its renders agree to −147 to −150 dBFS, on a busy machine too: below 24-bit resolution, not to the bit. With another
-  effect after it, the chain counts as varying (`tape (before another effect)`): what follows can enlarge that difference (with
-  DustBunny after it, two renders came out 15 dB under the signal apart).
+- **To within rounding**: Tape at `degrade_depth` 0, last in its chain. After 4 s of silence processed first (every
+  effect of the second part gets that pre-roll, and the delay, whose time moves from its own 250 ms to the one set; part
+  one's other twelve keep the host's four blocks, so their modulation stands where it stood), its renders agree to −147
+  to −150 dBFS, on a busy machine too: below 24-bit resolution, not to the bit. With another effect after it, the chain
+  counts as varying (`tape (before another effect)`): what follows can enlarge that difference (with DustBunny after it,
+  two renders came out 15 dB under the signal apart).
 - **One take of the part.** A chain that is not exact runs once for the part's audio into it: its output is kept in the part's
   cache entry, and the headphone version and later renders take it again until the part is synthesized again, that audio
   changes or the chain does (a pan or a level after the chain changes none of them). So a varying part sounds the same in the master and the headphone version, and from

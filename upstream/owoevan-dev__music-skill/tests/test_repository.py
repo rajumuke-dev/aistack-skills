@@ -20,22 +20,19 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = ROOT / 'skills' / 'music-production'
-CHECKS, CHECKS_WITH_A_RENDERER = 249, 321  # what selfcheck.py runs without a renderer configuration, and with one
+CHECKS, CHECKS_WITH_A_RENDERER = 278, 362  # what selfcheck.py runs without a renderer configuration, and with one
 SCRIPTS = SKILL / 'scripts'
 BEFORE_AFTER = ROOT / 'examples' / 'before-after'
 AGENT_PIECES = {  # folder: the agent's script and its arguments, as the example's README gives them
-    'noon-comes-down-the-canyon': ('compose.py', ['--keep']),
-    'raft-of-lace': ('compose.py', []),
-    'neon-cloverleaf': ('compose.py', []),
-    'heron-hour': ('compose.py', []),
-    'below-the-bungalow': ('compose.py', []),
-    'a-braid-of-three-roads': ('compose.py', []),
-    'the-haystack-beacons': ('compose.py', []),
-    'the-florist-rows-home': ('compose.py', []),
-    'halftime-at-dusk': ('compose.py', []),
+    'twenty-called-nineteen-answered': ('compose.py', []),
+    'while-the-ink-is-still-wet': ('compose.py', []),
+    'nettlewing': ('compose.py', []),
+    'whale-on-a-pin': ('compose.py', []),
+    'homeward-by-squid-light': ('compose.py', []),
+    'the-dandelion-strikes-twelve': ('compose.py', []),
 }
 # its README runs it beside the published project, whose performance it keeps
-KEEPS_ITS_PROJECT = {'noon-comes-down-the-canyon'}
+KEEPS_ITS_PROJECT = {'while-the-ink-is-still-wet'}
 # Runs an agent's script with what the configured sound banks gave for the instruments it names (the example's presets.json) in
 # their place, so that no bank is needed here.
 RUN_SCRIPT = """
@@ -246,6 +243,16 @@ def test_readmes_offer_every_language():
         linked = linked_files((ROOT / name).read_text(encoding='utf-8'))
         missing = [other for other in readmes if other != name and other not in linked]
         assert not missing, f'{name} does not link {missing}: add them to the line of languages at its top'
+    # ... and says how to ask for each of SKILL.md's three ways to make a piece, which stand there alone
+    ways = (SKILL / 'SKILL.md').read_text(encoding='utf-8').partition('\n### How much work\n')[2].partition('\n### ')[0]
+    assert '| | quick | standard | polished |' in ways, 'SKILL.md: the table of the three ways, under How much work'
+    kept = ('`~/.claude/CLAUDE.md`', '`~/.codex/AGENTS.md`')  # where a default of the user's own is kept
+    assert all(file in ways for file in kept), 'SKILL.md: How much work names the files that keep a default'
+    for name in readmes:  # a table of a head, a rule and three rows, none twice
+        rows = (ROOT / name).read_text(encoding='utf-8').split('(skills/music-production/SKILL.md#how-much-work)')
+        table = rows[1].split('\n\n')[1].split('\n') if len(rows) == 2 else []
+        assert len(table) == len(set(table)) == 5, f'{name}: its table of the three ways'
+        assert all(file in rows[1].split('\n#')[0] for file in kept), f'{name}: where a default is kept'
 
 
 # FreePats credits its SF2 assembly with this address; the selfcheck tests that an absolute archive member is refused.
@@ -416,11 +423,11 @@ def test_examples_group_installs_the_examples_banks():
     assert set(load(SKILL / 'references' / 'soundbank-lock.json')['groups']['examples']) == named
 
 
-RECORDINGS = 'https://github.com/owoevan-dev/music-skill/releases/download/examples-6/'
+RECORDINGS = 'https://github.com/owoevan-dev/music-skill/releases/download/examples-7/'
 
 
 def test_recordings_are_release_assets():
-    """The example recordings are assets of the release examples-6: each language's README links the nine pieces there,
+    """The example recordings are assets of the release examples-7: each language's README links the six pieces there,
     each example folder its own piece, and no recording is a repository file."""
     pieces = {f'{folder}.mp3' for folder in AGENT_PIECES}
     expected = {
@@ -688,8 +695,33 @@ def comments_and_docstrings(text):
     return found
 
 
+# A review, or the design note, named in prose: a build phase's numbered review, or a decision, a rule, an item or a bound
+# cited from the design note by its number. The project's development records stay outside the repository, so a comment says the
+# rule itself, or names a file under research/ by its path (CONTRIBUTING.md). A review the skill makes ("a second
+# review into the same folder") is no such name.
+REVIEW_PROSE = re.compile(
+    r"\bphase\s+\d+'s\s+(?:(?:first|second|third|fourth|fifth|sixth|last)\s+)?review\b|\b(?:of|in|by)\s+the\s+design\b"
+    r"|\bthe\s+design's\b|\bthe\s+\d+\.\d+\s+design\b|\brule\s+\d+\b|\(P\d{1,2}\)|\bP\d{1,2}\s+of\s+the\b|'s\s+P\d{1,2}\b",
+    re.IGNORECASE,
+)
+
+
 def review_numbers(text):
-    return [(line, m.group(0)) for line, words in comments_and_docstrings(text) for m in REVIEW_NUMBER.finditer(words)]
+    """The names above in a Python file's comments and docstrings, each with its line; comments on consecutive lines
+    read as one text, since a phrase may wrap from one to the next."""
+    found = comments_and_docstrings(text)
+    blocks = []
+    for line, words in found:
+        if words.startswith('#') and blocks and blocks[-1][1].startswith('#') and blocks[-1][2] == line - 1:
+            blocks[-1] = (blocks[-1][0], blocks[-1][1] + ' ' + words.lstrip('#').strip(), line)
+        else:
+            blocks.append((line, words, line))
+    return [
+        (line, m.group(0))
+        for line, words, _ in blocks
+        for pattern in (REVIEW_NUMBER, REVIEW_PROSE)
+        for m in pattern.finditer(words)
+    ]
 
 
 def test_comments_carry_no_review_number():
@@ -710,9 +742,30 @@ def test_comments_carry_no_review_number():
     planted = (
         '"""After x0123y4."""\n# z042q, and NOTES_k017b in x0123y4_notes\n# the cases of fixes_of_review_y014a\n\n\n'
         'def f():\n    """As review-9.9 asked."""\n    return 1  # round a, as a study of 2006 found, and q017w12\n'
+        "# (phase 1's second review: it read the row), decision 3 of the design; a second review into it is refused\n"
+        "x = 2  # the design's bound, and Phase 4's review\n\n"
+        "y = 3  # as read in phase 2's second\n# review\n"
+        "# rule 7: the parts (P42), as the 9.9 design says, P43 of the list, and 9.9's P44\n"
     )
     names = [name for _, name in review_numbers(planted)]
-    assert names == ['z042q', 'NOTES_k017b', 'x0123y4', 'q017w12', 'x0123y4', 'review-9.9'], names
+    assert names == [
+        'z042q',
+        'NOTES_k017b',
+        'x0123y4',
+        'q017w12',
+        "phase 1's second review",
+        'of the design',
+        "the design's",
+        "Phase 4's review",
+        "phase 2's second review",
+        'rule 7',
+        '(P42)',
+        'the 9.9 design',
+        'P43 of the',
+        "'s P44",
+        'x0123y4',
+        'review-9.9',
+    ], names
 
 
 # Python that uses every kind of syntax the skill's code uses, and some it does not, for test_the_code_digest_is_pinned.

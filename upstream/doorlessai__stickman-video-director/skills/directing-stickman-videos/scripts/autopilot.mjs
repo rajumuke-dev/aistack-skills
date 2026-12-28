@@ -11,6 +11,49 @@ import {canonicalJson} from './canonical-json.mjs';
 import {writeRuntime} from './b-simulation.mjs';
 const [command, ...args] = process.argv.slice(2);
 const option = (flag, fallback) => args.includes(flag) ? args[args.indexOf(flag) + 1] : fallback;
+function captionAlignerStatus() {
+  const python = option('--python', process.env.B6_PYTHON || 'python3');
+  const note = 'Whisper is optional. You can supply already aligned captions.';
+  try {
+    const probe = spawnSync(python, ['-B', path.join(ROOT, 'scripts/align_captions.py'), '--doctor'],
+      {encoding: 'utf8', timeout: 15000, windowsHide: true});
+    if (probe.status === 0) {
+      const {whisper_importable, cached_models} = JSON.parse(probe.stdout.trim().split('\n').at(-1));
+      return {whisper_importable, cached_models, note};
+    }
+  } catch { /* A failed optional probe must not block other workflows. */ }
+  return {whisper_importable: null, cached_models: null, note: 'Python probe unavailable. ' + note};
+}
+
+function b10Doctor(checks) {
+  const python = option('--python', 'python3');
+  const probe = `import json, sys
+sys.path.insert(0, sys.argv[1])
+def available(name):
+    try:
+        module = __import__(name)
+        if name == 'b10_captions':
+            module.ImageFont.truetype(str(module.FONT), 24).getlength('A')
+        return True
+    except Exception:
+        return False
+print(json.dumps({name: available(name) for name in ('PIL', 'numpy', 'b10_captions', 'scipy')}))`;
+  let modules;
+  if (python && !python.startsWith('--')) {
+    const result = spawnSync(python, ['-B', '-c', probe, path.join(ROOT, 'scripts')],
+      {cwd: ROOT, encoding: 'utf8', timeout: 15000, windowsHide: true});
+    if (result.status === 0) {
+      try { modules = JSON.parse(result.stdout.trim().split('\n').at(-1)); } catch { /* failed probe */ }
+    }
+  }
+  checks.b10_python = Boolean(modules);
+  checks.b10_pillow = Boolean(modules?.PIL);
+  checks.b10_numpy = Boolean(modules?.numpy);
+  checks.b10_captions = Boolean(modules?.b10_captions);
+  return {scipy_audio: Boolean(modules?.scipy),
+    note: 'Use --python with the Python 3 interpreter for production. Check Pillow, NumPy and the bundled caption font. SciPy is only needed for audio synthesis.'};
+}
+
 async function main() {
   if (option('--style')==='B6' && !option('--example') && option('--engine')!=='legacy' && ['doctor','init'].includes(command)) {
     const {studio}=await import('./b6-studio.mjs');
@@ -117,7 +160,11 @@ print("ok")`,path.join(ROOT,'scripts')], {encoding: 'utf8'});
       const {checkPack} = await import('./b6-dynamic-meme.mjs');
       try { checks.b6_complete_pack = checkPack().ok; } catch { checks.b6_complete_pack = false; }
     }
-    console.log(JSON.stringify({checks, ...(!checks.canvas || !checks.sharp ? {setup: 'From this Skill directory with Node 20+ run npm ci --prefer-offline --no-audit, then repeat doctor. Installation may need network access.'} : {}), gemini_key_present: Boolean(process.env.GEMINI_API_KEY), network_checked: false, note: 'Key presence is not quota/billing verification'}, null, 2));
+    const b10 = option('--style') === 'B10' ? b10Doctor(checks) : undefined;
+    console.log(JSON.stringify({checks, ...(!checks.canvas || !checks.sharp ? {setup: 'From this Skill directory with Node 20+ run npm ci --prefer-offline --no-audit, then repeat doctor. Installation may need network access.'} : {}),
+      b10,
+      caption_aligner: captionAlignerStatus(), gemini_key_present: Boolean(process.env.GEMINI_API_KEY),
+      network_checked: false, note: 'Key presence is not quota/billing verification'}, null, 2));
     if (Object.values(checks).some(v => !v)) process.exitCode = 1;
   } else if (command === 'probe') console.log(JSON.stringify(probe(path.resolve(args[0])), null, 2));
   else if (command === 'init') {

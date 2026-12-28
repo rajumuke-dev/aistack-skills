@@ -1,7 +1,7 @@
 # Source
 
-Copied by AiStack from **github/awesome-copilot** (`skills/react18-string-refs`) at commit `162f673bfd07588d9b5ae48517b5327cbe93dc54`.
+Copied by AiStack from **github/awesome-copilot** (`skills/react18-string-refs`) at commit `72b50b3a8e3730d0d4f715cb8202740894414f74`.
 
-- Original: https://github.com/github/awesome-copilot/tree/162f673bfd07588d9b5ae48517b5327cbe93dc54/skills/react18-string-refs
+- Original: https://github.com/github/awesome-copilot/tree/72b50b3a8e3730d0d4f715cb8202740894414f74/skills/react18-string-refs
 - Licence: see `LICENSE` in this folder (kept from the original)
 - Synced weekly from the original by AiStack.

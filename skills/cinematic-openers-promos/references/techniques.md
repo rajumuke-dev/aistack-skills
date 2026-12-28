@@ -214,12 +214,30 @@ hampir tidak terlihat — itu lapisan dasar, bukan jawaban bila video terasa sta
 - Penutup yang ditahan (logo, CTA) tetap diberi push pelan; jangan membeku.
 - Hindari bolak-balik dekat–jauh lebih cepat daripada pembaca sempat membaca atau
   melihat — terasa pusing. Teks muncul setelah kamera tiba, bukan di tengah perpindahan.
+- **Zoom jangan terasa "geser dulu baru zoom".** Men-tween titik fokus dan skala secara
+  linear terpisah (seperti `shot()` di bawah) membuat pergeseran terlihat lebih dulu
+  daripada pembesaran. Untuk perpindahan
+  yang sifatnya ZOOM ke elemen yang sudah terlihat, pakai zoom titik-tetap dengan skala
+  logaritmik (`shotZoom()` di bawah). `shot()` linear hanya untuk PINDAH ke elemen lain,
+  karena di sana geser memang disengaja. Rumus dan jebakannya ada di `kartun-panggung.md`
+  Hukum 1.
 
 **Rig**
 ```js
 const CAM = {s:1, fx:W/2, fy:H/2};                       // skala + titik fokus (koordinat dunia)
-const shot  = (at, dur, s, fx, fy, ease='power2.inOut') => tl.to(CAM, {s, fx, fy, duration:dur, ease}, at);
-const cutTo = (at, s, fx, fy) => tl.set(CAM, {s, fx, fy}, at);   // lompat di titik cut
+const shot  = (at, dur, s, fx, fy, ease='power2.inOut') => { CAM0 = {s, fx, fy}; return tl.to(CAM, {s, fx, fy, duration:dur, ease}, at); };   // PINDAH elemen (geser disengaja)
+const cutTo = (at, s, fx, fy) => { CAM0 = {s, fx, fy}; tl.set(CAM, {s, fx, fy}, at); };   // lompat di titik cut
+// ZOOM ke elemen: skala murni di sekitar titik tetap F (layar), skala logaritmik → geser & zoom terkunci.
+// F dijepit ke area aman supaya terbaca sebagai zoom; subjek bisa berakhir sedikit di luar tengah.
+let CAM0 = {...CAM};                                         // target terakhir, dilacak di JS (deterministik)
+function shotZoom(at, dur, s, fx, fy, ease='power2.inOut'){ const a = {...CAM0}, o = {p:0};
+  if (Math.abs(Math.log(s / a.s)) < .08) return shot(at, dur, s, fx, fy, ease);   // hampir tanpa zoom → geser biasa
+  let sx = W/2 + ((a.fx*a.s - fx*s)/(a.s - s) - a.fx)*a.s, sy = H/2 + ((a.fy*a.s - fy*s)/(a.s - s) - a.fy)*a.s;
+  sx = Math.min(W*.89, Math.max(W*.11, sx)); sy = Math.min(H*.83, Math.max(H*.17, sy));
+  const Fx = a.fx + (sx - W/2)/a.s, Fy = a.fy + (sy - H/2)/a.s, l0 = Math.log(a.s), l1 = Math.log(s);
+  CAM0 = {s, fx: Fx - (Fx - a.fx)*a.s/s, fy: Fy - (Fy - a.fy)*a.s/s};
+  tl.fromTo(o, {p:0}, {p:1, duration:dur, ease, immediateRender:false, onUpdate(){ const z = Math.exp(l0 + (l1 - l0)*o.p);
+    CAM.s = z; CAM.fx = Fx - (Fx - a.fx)*a.s/z; CAM.fy = Fy - (Fy - a.fy)*a.s/z; }}, at); }
 // ukuran dari elemen: fill ≈ bagian frame yang diisi target (close-up besar, medium close-up sedang)
 const rectIn = (el, root) => { let x = 0, y = 0, n = el;
   while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }

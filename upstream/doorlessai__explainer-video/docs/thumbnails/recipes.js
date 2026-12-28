@@ -2,7 +2,7 @@
 ;(function(root){
 'use strict'
 const groups=[
- ['1 3 24 115 130','产品亮相','把最能说明用途的东西放大，让使用结果从它身上延伸出来。','Product reveal','Light a single hero object like a studio shot. Let a visible result emerge from it.'],
+ ['1 3 24 115 130 133','产品亮相','把最能说明用途的东西放大，让使用结果从它身上延伸出来。','Product reveal','Light a single hero object like a studio shot. Let a visible result emerge from it.'],
  ['2 6 26 38 39 86 93 100 101 104 106 108 109 114','内部揭秘','剖开主体的一小块，用强光标出真正起作用的部件。','Inside the object','Cut away one section of a recognizable object. Light the part that explains how it works.'],
  ['4 32 34 57','一变多','从一个动作出发，让几条清晰的路径通向不同结果。','One to many','Start with one visible trigger. Branch into distinct outcomes connected by a single visual motif.'],
  ['5 10 17 56 61 63 64 118','累积效应','把第一步和最终规模放进同一画面，用重复的物体表现增长。','Compounding','Show a tiny first step and the resulting scale in one perspective. Repeat a tangible unit to show growth.'],

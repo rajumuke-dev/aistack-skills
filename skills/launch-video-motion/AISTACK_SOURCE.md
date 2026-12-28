@@ -1,7 +1,7 @@
 # Source
 
-Copied by AiStack from **charlie947/motion-graphics-skills** (`skills/launch-video`) at commit `229022ebca76972e119e36ada23a1648d51665ab`.
+Copied by AiStack from **charlie947/motion-graphics-skills** (`skills/launch-video`) at commit `66e3609353f41b34b22ddf40c68698ad04cc4d4b`.
 
-- Original: https://github.com/charlie947/motion-graphics-skills/tree/229022ebca76972e119e36ada23a1648d51665ab/skills/launch-video
+- Original: https://github.com/charlie947/motion-graphics-skills/tree/66e3609353f41b34b22ddf40c68698ad04cc4d4b/skills/launch-video
 - Licence: see `LICENSE` in this folder (kept from the original)
 - Synced weekly from the original by AiStack.

@@ -1,7 +1,7 @@
 # Source
 
-Copied by AiStack from **K-Dense-AI/claude-scientific-skills** (`skills/citation-management`) at commit `e4e38c16181e688f379e7fbe287a9fae882b447d`.
+Copied by AiStack from **K-Dense-AI/claude-scientific-skills** (`skills/citation-management`) at commit `cf1d86a151032053f89089b79f24642240b754cb`.
 
-- Original: https://github.com/K-Dense-AI/claude-scientific-skills/tree/e4e38c16181e688f379e7fbe287a9fae882b447d/skills/citation-management
+- Original: https://github.com/K-Dense-AI/claude-scientific-skills/tree/cf1d86a151032053f89089b79f24642240b754cb/skills/citation-management
 - Licence: see `LICENSE` in this folder (kept from the original)
 - Synced weekly from the original by AiStack.

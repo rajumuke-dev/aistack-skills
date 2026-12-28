@@ -18,10 +18,30 @@ const SITE_URL = "https://doorlessai.github.io/explainer-video/";
 function copyDirRecursive(src, dest) {
   fs.mkdirSync(dest, { recursive: true });
   for (const ent of fs.readdirSync(src, { withFileTypes: true })) {
+    if (ent.name.startsWith(".") || ent.isSymbolicLink()) continue;
     const s = path.join(src, ent.name);
     const d = path.join(dest, ent.name);
     if (ent.isDirectory()) copyDirRecursive(s, d);
-    else fs.copyFileSync(s, d);
+    else if (ent.isFile()) fs.copyFileSync(s, d);
+  }
+}
+
+// Only the entry point and the explicit public asset tree belong on Pages.
+export function copyGalleryDemo(srcDemoDir, outStyleDir) {
+  if (!fs.lstatSync(srcDemoDir, { throwIfNoEntry: false })?.isDirectory()) return;
+  fs.mkdirSync(outStyleDir, { recursive: true });
+  const assets = path.join(srcDemoDir, "assets");
+  if (fs.lstatSync(assets, { throwIfNoEntry: false })?.isDirectory()) {
+    copyDirRecursive(assets, path.join(outStyleDir, "assets"));
+  }
+  const srcHtml = path.join(srcDemoDir, "index.html");
+  if (fs.lstatSync(srcHtml, { throwIfNoEntry: false })?.isFile()) {
+    let html = fs.readFileSync(srcHtml, "utf-8");
+    html = html
+      .replace(/from\s+(["'])\/core\/runtime\//g, "from $1../../runtime/")
+      .replace(/(["'])\/node_modules\/three\/build\/three\.module\.js\1/g, "$1../../vendor/three.module.js$1")
+      .replace(/(["'])\/node_modules\/three\/examples\/jsm\//g, "$1../../vendor/jsm/");
+    fs.writeFileSync(path.join(outStyleDir, "index.html"), html, "utf-8");
   }
 }
 
@@ -30,11 +50,20 @@ function collectUsedThreeJsmFiles() {
   const jsmRoot = path.join(REPO_ROOT, "node_modules/three/examples/jsm");
   if (!fs.existsSync(jsmRoot)) return [];
   const used = new Set();
+  const sourceFiles = [];
   for (const dir of fs.readdirSync(stylesDir)) {
     const htmlPath = path.join(stylesDir, dir, "demo/index.html");
-    if (!fs.existsSync(htmlPath)) continue;
-    const txt = fs.readFileSync(htmlPath, "utf-8");
-    for (const m of txt.matchAll(/\/node_modules\/three\/examples\/jsm\/([^"']+)/g)) {
+    if (fs.existsSync(htmlPath)) sourceFiles.push(htmlPath);
+  }
+  const runtimeDir = path.join(REPO_ROOT, "core/runtime");
+  if (fs.existsSync(runtimeDir)) {
+    for (const file of fs.readdirSync(runtimeDir)) {
+      if (file.endsWith(".js")) sourceFiles.push(path.join(runtimeDir, file));
+    }
+  }
+  for (const srcPath of sourceFiles) {
+    const txt = fs.readFileSync(srcPath, "utf-8");
+    for (const m of txt.matchAll(/\/node_modules\/three\/examples\/jsm\/([^"']+\.js)/g)) {
       used.add(m[1]);
     }
   }
@@ -64,18 +93,42 @@ export function buildGallerySite() {
   fs.writeFileSync(path.join(DOCS_DIR, ".nojekyll"), "", "utf-8");
 
   // 1. Copy runtime & Three.js + JSM addons into docs/runtime and docs/vendor
-  copyDirRecursive(path.join(REPO_ROOT, "core/runtime"), path.join(DOCS_DIR, "runtime"));
-  fs.mkdirSync(path.join(DOCS_DIR, "vendor"), { recursive: true });
+  const runtimeOut = path.join(DOCS_DIR, "runtime");
+  const vendorOut = path.join(DOCS_DIR, "vendor");
+  // Prune generated outputs so removed source modules (e.g. stale JSM deps) don't linger.
+  fs.rmSync(runtimeOut, { recursive: true, force: true });
+  fs.rmSync(vendorOut, { recursive: true, force: true });
+  fs.mkdirSync(runtimeOut, { recursive: true });
+  fs.mkdirSync(vendorOut, { recursive: true });
+  copyDirRecursive(path.join(REPO_ROOT, "core/runtime"), runtimeOut);
   for (const f of ["three.module.js", "three.core.js"]) {
     const src = path.join(REPO_ROOT, "node_modules/three/build", f);
-    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(DOCS_DIR, "vendor", f));
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(vendorOut, f));
+  }
+  const threeLicense = path.join(REPO_ROOT, "node_modules/three/LICENSE");
+  if (fs.existsSync(threeLicense)) {
+    fs.copyFileSync(threeLicense, path.join(vendorOut, "LICENSE-THREE.txt"));
   }
   const jsmFiles = collectUsedThreeJsmFiles();
   for (const rel of jsmFiles) {
     const src = path.join(REPO_ROOT, "node_modules/three/examples/jsm", rel);
-    const dst = path.join(DOCS_DIR, "vendor/jsm", rel);
+    const dst = path.join(vendorOut, "jsm", rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
     fs.copyFileSync(src, dst);
+  }
+  // Draco decoder runtime for GLB assets (decoder path is rewritten to ../vendor/jsm/libs/draco/).
+  if (jsmFiles.includes("loaders/DRACOLoader.js")) {
+    const dracoSrc = path.join(REPO_ROOT, "node_modules/three/examples/jsm/libs/draco");
+    const dracoDst = path.join(vendorOut, "jsm/libs/draco");
+    fs.mkdirSync(dracoDst, { recursive: true });
+    for (const f of ["draco_decoder.js", "draco_decoder.wasm", "draco_wasm_wrapper.js"]) {
+      const src = path.join(dracoSrc, f);
+      if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dracoDst, f));
+    }
+    // License/notice materials for the vendored Draco decoder (Apache-2.0).
+    const dracoReadme = path.join(dracoSrc, "README.md");
+    if (fs.existsSync(dracoReadme)) fs.copyFileSync(dracoReadme, path.join(dracoDst, "README.md"));
+    fs.copyFileSync(path.join(__dirname, "licenses/Apache-2.0.txt"), path.join(dracoDst, "LICENSE"));
   }
 
   for (const rtName of fs.readdirSync(path.join(DOCS_DIR, "runtime"))) {
@@ -96,19 +149,10 @@ export function buildGallerySite() {
   fs.mkdirSync(demosOut, { recursive: true });
 
   const enrichedStyles = styles.map((s) => {
-    const srcHtml = path.join(REPO_ROOT, "styles", s.id, "demo/index.html");
+    const srcDemoDir = path.join(REPO_ROOT, "styles", s.id, "demo");
     const srcStyleMd = path.join(REPO_ROOT, "styles", s.id, "STYLE.md");
     const outStyleDir = path.join(demosOut, s.id);
-    fs.mkdirSync(outStyleDir, { recursive: true });
-
-    if (fs.existsSync(srcHtml)) {
-      let html = fs.readFileSync(srcHtml, "utf-8");
-      html = html
-        .replace(/from\s+(["'])\/core\/runtime\//g, "from $1../../runtime/")
-        .replace(/(["'])\/node_modules\/three\/build\/three\.module\.js\1/g, "$1../../vendor/three.module.js$1")
-        .replace(/(["'])\/node_modules\/three\/examples\/jsm\//g, "$1../../vendor/jsm/");
-      fs.writeFileSync(path.join(outStyleDir, "index.html"), html, "utf-8");
-    }
+    copyGalleryDemo(srcDemoDir, outStyleDir);
 
     const styleMd = fs.existsSync(srcStyleMd) ? fs.readFileSync(srcStyleMd, "utf-8") : "";
     const hasCard = fs.existsSync(path.join(DOCS_DIR, "cards", `${s.id}.webp`));
@@ -140,13 +184,14 @@ export function buildGallerySite() {
   const sitemapUrls = [
     SITE_URL,
     ...LOCALES.filter((l) => l.code !== "en").map((l) => `${SITE_URL}?lang=${l.code}`),
+    ...["guides/", "guides/3d-explainer-with-code/", "zh/guides/3d-explainer-with-code/", "mcp/", "zh/mcp/"].map((path) => SITE_URL + path),
   ];
   const sitemapXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
     sitemapUrls.map((u) => `  <url><loc>${u}</loc><lastmod>${today}</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>`).join("\n") +
     `\n</urlset>\n`;
   fs.writeFileSync(path.join(DOCS_DIR, "sitemap.xml"), sitemapXml, "utf-8");
-  fs.writeFileSync(path.join(DOCS_DIR, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`, "utf-8");
+  fs.writeFileSync(path.join(DOCS_DIR, "robots.txt"), `# Reference for the project. Only /robots.txt at the host root controls crawling.\nUser-agent: *\nAllow: /\nSitemap: ${SITE_URL}sitemap.xml\n`, "utf-8");
 
   // 5. Write catalog JS data
   const dataJs = `window.EXPLAINER_GALLERY_DATA = ${JSON.stringify({ stations, styles: enrichedStyles }, null, 2)};\n`;
@@ -262,7 +307,7 @@ ${hreflangs}
       font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans", sans-serif;
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
-      overflow-x: hidden;
+      overflow-x: clip;
     }
     a { color: inherit; text-decoration: none; }
     button, input, select { font-family: inherit; }
@@ -1094,7 +1139,7 @@ ${hreflangs}
     .thumb-link:hover {color:#dc8427}
     .thumb-link[hidden]{display:none}
     .thumb-link img {width:49px;aspect-ratio:16/9;object-fit:cover;border-radius:5px}
-    #works{scroll-margin-top:58px}
+    #works{scroll-margin-top:61px}
     #works-mode{display:flex;align-items:center;gap:15px;flex:none}
     #works-mode .result-count{padding:0}
     .hero-section[hidden]{display:none}
@@ -1163,6 +1208,83 @@ ${hreflangs}
       font-weight: 600;
       cursor: pointer;
       white-space: nowrap;
+    }
+
+    /* Replaceable model card and its instruction panel */
+    .model-example .card-summary { color: var(--fg-secondary); }
+    .model-example .model-badge, .glb-time {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .model-badge { color: #79e2f3; background: #48dffe0b; border-color: #48dffe30; }
+    [data-theme="light"] .model-badge { color: #075f72; background: #e8f8fc; border-color: #bde5eb; }
+    .glb-time { color: var(--fg-secondary); font-size: 12px; font-variant-numeric: tabular-nums; }
+    .model-example:hover, .model-example:focus-visible { border-color: #48dffe70; }
+    .model-example .thumb .motion { position: absolute; inset: 0; opacity: 0; transition: opacity .2s ease; }
+    @media (hover:hover) and (prefers-reduced-motion:no-preference) {
+      .model-example:hover .motion { opacity: 1; }
+    }
+    #model-help:not([hidden]) {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding: 14px 18px;
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--fg-secondary);
+      border-top: 1px solid var(--border);
+    }
+    #model-help b { font-size: 14px; color: var(--fg); flex-shrink: 0; }
+    #model-help code { color: #79e2f3; }
+    [data-theme="light"] #model-help code { color: #075f72; }
+    .glb-open .primary-btn { background: #ffdf65; color: #15120a; font-weight: 650; }
+    .glb-open .primary-btn:hover { background: #ffe781; }
+    .glb-open .stage-box { min-height: 0; }
+    .glb-open #m-frame {
+      position: absolute;
+      inset: 0;
+      transform-origin: top left;
+      width: calc(100% / var(--player-scale, 1));
+      height: calc(100% / var(--player-scale, 1));
+      transform: scale(var(--player-scale, 1));
+    }
+    .glb-open .dialog-footer { background: var(--card); border-top: 0; padding: 0 18px 17px; }
+    .glb-open .prompt-field {
+      font-family: inherit;
+      font-size: 13px;
+      line-height: 18px;
+      color: var(--fg-secondary);
+      background: var(--bg-subtle);
+      padding-block: 9px;
+      resize: none;
+      field-sizing: content;
+      height: auto;
+      min-height: 38px;
+      max-height: 120px;
+      overflow-wrap: anywhere;
+    }
+    @supports not (field-sizing: content) {
+      .glb-open .prompt-field { height: 58px; }
+    }
+    @media (max-width:740px) {
+      .glb-open { padding: 9px; }
+      .glb-open .dialog { max-height: 94svh; height: auto; overflow-y: auto; }
+      .glb-open .dialog-bar { position: relative; flex-shrink: 0; padding: 15px; gap: 10px; }
+      .glb-open .dialog-meta { width: 100%; padding-right: 34px; }
+      .glb-open #m-close { position: absolute; right: 10px; top: 10px; }
+      .glb-open .stage-box { flex: 0 0 auto; aspect-ratio: 16/9; }
+      .glb-open .dialog:has(#m-9.active) .stage-box {
+        height: clamp(210px,calc(93svh - 341px),51svh);
+        aspect-ratio: auto;
+      }
+      .glb-open #m-cover span { display: inline; }
+      #model-help:not([hidden]) { display: grid; gap: 4px; padding: 13px 15px; }
+      .glb-open .dialog-footer { display: grid; grid-template-columns: minmax(0,1fr); padding: 0 15px 15px; }
+      .glb-open .prompt-field { line-height: 19px; min-height: 77px; }
+      @supports not (field-sizing: content) {
+        .glb-open .prompt-field { height: 115px; }
+      }
     }
   </style>
   <link rel="stylesheet" href="./thumbnails/gallery.css?v=8">
@@ -1285,6 +1407,7 @@ ${hreflangs}
   <footer class="footer">
     <span>Explainer Video · MIT Open Source · $0 API Cost</span>
     <div style="display:flex;gap:18px;">
+      <a id="guides" style="color:var(--fg-secondary)" href="guides/">Guides</a>
       <a href="https://x.com/AveryRunsAI/status/2129862667384897708" target="_blank" rel="noopener">X Guide ↗</a>
       <a href="https://x.com/AveryRunsAI" target="_blank" rel="noopener">@AveryRunsAI on X ↗</a>
       <a href="https://t.me/explainerskill" target="_blank" rel="noopener">Telegram Community ↗</a>
@@ -1366,15 +1489,17 @@ ${hreflangs}
         <pre class="stage-spec" id="m-spec-view"></pre>
       </div>
       <section class="dialog-benchmark" id="m-benchmark" hidden></section>
+      <aside id="model-help" hidden><b></b><span></span></aside>
       <div class="dialog-footer">
+        <textarea class="prompt-field" id="model-prompt" rows="1" spellcheck="false" hidden></textarea>
         <input class="prompt-field" id="m-prompt" type="text" spellcheck="false" />
         <button class="primary-btn" id="m-copy" type="button">Copy prompt</button>
       </div>
     </div>
   </div>
 
-  <script src="./thumbnails/cases.js?v=6"></script>
-  <script src="./thumbnails/recipes.js?v=7"></script>
+  <script src="./thumbnails/cases.js?v=7"></script>
+  <script src="./thumbnails/recipes.js?v=8"></script>
   <script src="./thumbnails/engine.js?v=8"></script>
   <script src="./thumbnails/tryout.js?v=8"></script>
   <script src="./thumbnails/gallery.js?v=8"></script>
@@ -1456,7 +1581,9 @@ ${hreflangs}
       if (document.getElementById("modal-bg").classList.contains("open")) updateModal();
     };
 
+    const MODEL_ID = "glb-3d-showcase";
     function promptFor(s, aspect = "16:9") {
+      if (s.id === MODEL_ID) return T().model.prompt.replace("{aspect}", aspect);
       const map = {
         "zh-CN": \`用 explainer-video 的 \${s.id}（\${s.titleZh}）风格做一支 \${aspect} 视频，主题：\${s.demoTitleZh}\`,
         ja: \`explainer-video の \${s.id}（\${s.titleEn}）スタイルで \${aspect} 動画を作成：\${s.demoTitleEn}\`,
@@ -1620,6 +1747,13 @@ ${hreflangs}
       const stationLabel = (st) => t.stations?.[st.id] || (zh ? st.titleZh : st.titleEn);
       DATA.stations.forEach((st) => addFilter(st.id, stationLabel(st), st.styles.length));
 
+      // Keep the selected category visible in the horizontally scrolling mobile nav.
+      const activeLink = nav.querySelector(".active");
+      if (activeLink && nav.scrollWidth > nav.clientWidth) {
+        const offset = activeLink.getBoundingClientRect().left - nav.getBoundingClientRect().left;
+        if (offset < 0 || offset + activeLink.offsetWidth > nav.clientWidth) nav.scrollLeft += offset - 12;
+      }
+
       const activeSt = DATA.stations.find((st) => st.id === state.station);
       let selection = DATA.styles;
       let title = t.allTitle;
@@ -1658,6 +1792,10 @@ ${hreflangs}
             const fa = a.featured ? (a.featuredRank || 50) : 999 + (a.order || 0);
             const fb = b.featured ? (b.featuredRank || 50) : 999 + (b.order || 0);
             return fa - fb;
+          }
+          if (!covers && !q && state.station === "01-product-launch") {
+            const priority = Number(b.id === MODEL_ID) - Number(a.id === MODEL_ID);
+            if (priority) return priority;
           }
           return (a.order || 0) - (b.order || 0);
         });
@@ -1712,7 +1850,37 @@ ${hreflangs}
           cover.textContent = zh ? s.demoTitleZh : s.demoTitleEn;
           cover.style.setProperty("--accent", s.palette[1]);
         }
-        if (s.benchmarkChannel) {
+        if (s.id === MODEL_ID) {
+          card.classList.add("model-example");
+          card.tabIndex = 0;
+          card.setAttribute("role", "button");
+          card.setAttribute("aria-label", (zh ? s.titleZh : s.titleEn) + " · " + t.model.badge);
+          card.onkeydown = event => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              card.click();
+            }
+          };
+          const motion = card.querySelector(".thumb img");
+          if (motion && item?.file) {
+            const poster = document.createElement("img");
+            poster.alt = "";
+            poster.loading = "lazy";
+            poster.src = "./thumbnails/" + item.file;
+            motion.classList.add("motion");
+            motion.before(poster);
+          }
+          const time = card.querySelector(".play-overlay .play-chip:last-child");
+          time.className = "glb-time";
+          time.insertAdjacentHTML("afterbegin", '<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor" aria-hidden="true"><path d="M2 .5 9 5 2 9.5Z"/></svg>');
+          card.querySelector(".card-row-1").append(time);
+          card.querySelector(".card-summary").textContent = t.model.summary;
+          const badge = document.createElement("span");
+          badge.className = "benchmark-badge model-badge";
+          badge.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linejoin="round" stroke-width="1.8" aria-hidden="true"><path d="M12 2 2.7 7v10L12 22l9.3-5V7zM2.7 7l9.3 5 9.3-5M12 12v10"/></svg>';
+          badge.append(t.model.badge);
+          card.querySelector(".card-info").append(badge);
+        } else if (s.benchmarkChannel) {
           const { url, handle, subscribersDisplay } = s.benchmarkChannel;
           const subs = subscribersDisplay ? " · " + subscribersDisplay : "";
           const badge = benchmarkLink(url, "▶ Inspired by " + handle + subs);
@@ -1730,6 +1898,21 @@ ${hreflangs}
       });
     }
 
+    const stageBox = document.querySelector(".stage-box");
+    // Keep all of the embedded player's controls in view on small screens.
+    new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width) stageBox.style.setProperty("--player-scale", Math.min(1, width / 592));
+    }).observe(stageBox);
+
+    const modelPrompt = document.getElementById("model-prompt");
+    const standardPrompt = document.getElementById("m-prompt");
+    const copyButton = document.getElementById("m-copy");
+    let copySequence = 0;
+    function promptLabel() {
+      return !modelPrompt.hidden && isZh() ? "复制制作指令" : T().copyPrompt;
+    }
+
     function openTrailerModal() {
       state.isTrailerModal = true;
       state.activeStyle = {
@@ -1744,7 +1927,7 @@ ${hreflangs}
       const mp4Btn = document.getElementById("m-mp4");
       mp4Btn.style.display = "inline-block";
       state.modalMode = "mp4";
-      document.getElementById("m-prompt").value = T().agentCmd;
+      standardPrompt.value = T().agentCmd;
       document.getElementById("hero-video").pause();
       updateModal();
       document.getElementById("modal-bg").classList.add("open");
@@ -1756,7 +1939,6 @@ ${hreflangs}
       state.modalMode = "16:9";
       state.mp4Url = null;
       document.getElementById("m-mp4").style.display = "none";
-      document.getElementById("m-prompt").value = promptFor(style, "16:9");
       document.getElementById("hero-video").pause();
       updateModal();
       document.getElementById("modal-bg").classList.add("open");
@@ -1768,7 +1950,21 @@ ${hreflangs}
       const t = T();
       const zh = isZh();
       document.getElementById("m-title").textContent = zh ? s.titleZh : s.titleEn;
-      document.getElementById("m-slug").textContent = s.id;
+      const model = s.id === MODEL_ID;
+      document.getElementById("m-slug").textContent = model ? "" : s.id;
+      document.getElementById("modal-bg").classList.toggle("glb-open", model);
+      const help = document.getElementById("model-help");
+      help.hidden = !model;
+      modelPrompt.hidden = !model;
+      standardPrompt.hidden = model;
+      if (model) {
+        help.querySelector("b").textContent = t.model.heading;
+        const [before, after] = t.model.help.split(".glb");
+        const file = document.createElement("code");
+        file.textContent = ".glb";
+        help.querySelector("span").replaceChildren(before, file, after);
+        modelPrompt.setAttribute("aria-label", t.model.heading);
+      }
       const thumb = (window.ThumbCases || []).find((item) => item.slug === s.id);
       const cover = document.getElementById("m-cover");
       cover.hidden = !thumb || state.isTrailerModal;
@@ -1785,7 +1981,8 @@ ${hreflangs}
       document.getElementById("m-9").classList.toggle("active", state.modalMode === "9:16");
       document.getElementById("m-mp4").classList.toggle("active", state.modalMode === "mp4");
       document.getElementById("m-spec").classList.toggle("active", state.modalMode === "spec");
-      document.getElementById("m-copy").textContent = t.copyPrompt;
+      copySequence++;
+      copyButton.textContent = promptLabel();
 
       const frame = document.getElementById("m-frame");
       const video = document.getElementById("m-video");
@@ -1820,7 +2017,7 @@ ${hreflangs}
             ? \`&payload=\${encodePayloadParam(state.customPayload)}\`
             : "";
           frame.src = \`./demos/\${s.id}/index.html?aspect=\${encodeURIComponent(asp)}\${pExtra}\`;
-          document.getElementById("m-prompt").value = promptFor(s, asp);
+          (model ? modelPrompt : standardPrompt).value = promptFor(s, asp);
         }
       }
     }
@@ -1876,10 +2073,19 @@ ${hreflangs}
     document.getElementById("m-mp4").onclick = () => { state.modalMode = "mp4"; updateModal(); };
     document.getElementById("m-spec").onclick = () => { state.modalMode = "spec"; updateModal(); };
 
-    document.getElementById("m-copy").onclick = (e) => {
-      navigator.clipboard.writeText(document.getElementById("m-prompt").value);
-      e.currentTarget.textContent = T().copied;
-      setTimeout(() => { e.currentTarget.textContent = T().copyPrompt; }, 1200);
+    copyButton.onclick = async () => {
+      const source = modelPrompt.hidden ? standardPrompt : modelPrompt;
+      const seq = ++copySequence;
+      try {
+        await navigator.clipboard.writeText(source.value);
+        if (seq === copySequence) copyButton.textContent = T().copied;
+      } catch {
+        if (seq !== copySequence) return;
+        source.focus();
+        source.select();
+        copyButton.textContent = T().model.manual;
+      }
+      setTimeout(() => { if (seq === copySequence) copyButton.textContent = promptLabel(); }, 1500);
     };
     document.getElementById("theme-btn").onclick = () => {
       const root = document.documentElement;
@@ -1891,7 +2097,7 @@ ${hreflangs}
     };
     window.addEventListener("keydown", (e) => {
       if (coversUI.isOpen()) return;
-      if (e.key === "/" && document.activeElement.tagName !== "INPUT") {
+      if (e.key === "/" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
         e.preventDefault();
         document.getElementById("search").focus();
       } else if (e.key === "Escape" && document.getElementById("modal-bg").classList.contains("open")) {
@@ -1916,7 +2122,9 @@ ${hreflangs}
         }
       }
     }
-    if (location.hash === "#videos") requestAnimationFrame(() => document.getElementById("works").scrollIntoView());
+    if (location.hash === "#videos" || location.hash === "#01-product-launch") {
+      requestAnimationFrame(() => document.getElementById("works").scrollIntoView());
+    }
   </script>
 </body>
 </html>

@@ -1,7 +1,7 @@
 # Source
 
-Copied by AiStack from **heygen-com/hyperframes** (`skills/hyperframes`) at commit `2910c1dc5d00cb15cda9293da663b1d167ee7c6d`.
+Copied by AiStack from **heygen-com/hyperframes** (`skills/hyperframes`) at commit `72aed91a5550e579b3e3945540b0b1067c7adc86`.
 
-- Original: https://github.com/heygen-com/hyperframes/tree/2910c1dc5d00cb15cda9293da663b1d167ee7c6d/skills/hyperframes
+- Original: https://github.com/heygen-com/hyperframes/tree/72aed91a5550e579b3e3945540b0b1067c7adc86/skills/hyperframes
 - Licence: see `LICENSE` in this folder (kept from the original)
 - Synced weekly from the original by AiStack.

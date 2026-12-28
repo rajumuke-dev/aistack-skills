@@ -31,6 +31,18 @@ def test_batch_convert_report_script_shard():
     assert r["pass"] == all(x["result"]["pass"] for x in r["results"]), r
 
 
+def test_batch_convert_coerces_numeric_set_values():
+    fx.cube("SM_Coerce")
+    path = TMP / "batch_coerce.blend"
+    bpy.ops.wm.save_as_mainfile(filepath=str(path), copy=True)
+    bp = skill_module("blender-pipeline-automation", "batch_process")
+    out = TMP / "batch_coerce_out"
+    r = bp.run(inp=str(path), op="convert", to="glb", out=str(out), set=["export_image_quality=85"])
+    assert r["ok"] and (out / "batch_coerce.glb").exists(), r
+    r = bp.run(inp=str(path), op="convert", to="fbx", out=str(out), set=["global_scale=2.0", "use_mesh_modifiers=false"])
+    assert r["ok"] and (out / "batch_coerce.fbx").exists(), r
+
+
 def test_batch_conversion_rejects_input_overwrites_and_output_collisions():
     first = TMP / "batch_collision_a"
     second = TMP / "batch_collision_b"
@@ -75,3 +87,12 @@ def test_batch_propagates_check_rejection_and_does_not_save_execution_failures()
     dest = TMP / "batch_failed"
     r = bp.run(inp=str(path), op="script", script=str(module), kwargs={"ok": False}, save_to=str(dest))
     assert not r["ok"] and r["failed"] == [str(path)] and not dest.exists(), r
+
+
+def test_batch_accepts_a_real_file_name_with_brackets():
+    folder = TMP / "in [old]"
+    folder.mkdir(exist_ok=True)
+    fx.cube("SM_Crate")
+    path = str(folder / "crate.glb")
+    bpy.ops.export_scene.gltf(filepath=path, export_format="GLB")
+    assert skill_module("blender-pipeline-automation", "batch_process").gather(path) == [path]

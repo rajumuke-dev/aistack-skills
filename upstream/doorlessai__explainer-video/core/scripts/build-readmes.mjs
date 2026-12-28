@@ -105,7 +105,7 @@ function buildLocaleReadme(locale, styles, stations) {
       ? `${pack.featuredHeading}\n\n${pack.featuredQuote}\n\n` + buildStyleGrid(featured, locale, galleryUrl, repoRel) + `---\n\n`
       : "";
 
-  const sponsorUrlHtml = "https://renoise.ai/?utm_medium=github&amp;utm_source=explainer-video-chen-202612";
+  const sponsorUrlHtml = pack.sponsorRenoiseUrlHtml;
   const openSpeakerUrlHtml = "https://openspeaker.ai/?r=403259&amp;s=explainer";
   const openSpeakerRow = pack.sponsorOpenSpeakerHtml
     ? `\n<tr>\n<td width="140" align="center" valign="middle"><a id="sponsor-openspeaker"></a><a href="${openSpeakerUrlHtml}"><img src="${PAGES_ASSET_BASE}/readme/sponsors/openspeaker.png" alt="OpenSpeaker" width="64"><br><strong>OpenSpeaker</strong></a></td>\n<td>${pack.sponsorOpenSpeakerHtml}</td>\n</tr>`

@@ -2870,5 +2870,26 @@ globalThis.ThumbCases=[
   "proof": "proofs/132.jpg",
   "art": false,
   "time": "0:24"
+ },
+ {
+  "id": 133,
+  "no": "133",
+  "slug": "glb-3d-showcase",
+  "category": "产品展示",
+  "topic": "导入自己的 3D 模型",
+  "title": "Orbital Relay · Deterministic GLB Stage",
+  "evidence": "导入本地 .glb 文件，播放模型自带的动画，同一场景可输出横屏和竖屏",
+  "layout": 7,
+  "hooks": [
+   "DROP IN A .GLB",
+   "SCRUB ANY FRAME",
+   "TEXT STAYS CLEAR OF 3D",
+   "DROP. SYNC. RENDER.",
+   "ORBITAL RELAY"
+  ],
+  "file": "covers/133-glb-3d-showcase.jpg",
+  "proof": "proofs/133.jpg",
+  "art": false,
+  "time": "0:16"
  }
 ];

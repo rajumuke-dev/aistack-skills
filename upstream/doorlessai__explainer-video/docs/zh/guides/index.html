@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN" class="g-dark"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>制作第一条 3D 动画 | Explainer Video</title><meta name="description" content="从安装和选择模板开始，用自己的脚本预览动画，导出 MP4 再挑选缩略图。">
+<link rel="canonical" href="https://doorlessai.github.io/explainer-video/zh/guides/"><link rel="alternate" hreflang="en" href="https://doorlessai.github.io/explainer-video/guides/"><link rel="alternate" hreflang="zh-CN" href="https://doorlessai.github.io/explainer-video/zh/guides/"><link rel="alternate" hreflang="x-default" href="https://doorlessai.github.io/explainer-video/guides/">
+<link rel="icon" href="../../logo.svg"><link rel="stylesheet" href="../../guides/library.css?v=4">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "TechArticle", "headline": "制作第一条 3D 动画", "description": "从安装和选择模板开始，用自己的脚本预览动画，导出 MP4 再挑选缩略图。", "inLanguage": "zh-CN", "mainEntityOfPage": "https://doorlessai.github.io/explainer-video/zh/guides/"}</script><link rel="stylesheet" href="../../guides/manual.css?v=6"><style>/* Shared by the two guide editors only. Keep the system picker and keyboard behavior. */
+:is(.sg-tools,.builder .options) label {
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  position:relative;
+  min-width:0;
+  --field-inset:14px;
+}
+:is(.sg-tools,.builder .options) select {
+  box-sizing:border-box;
+  min-width:0;
+  height:46px;
+  padding:0 var(--field-inset);
+  line-height:1.4;
+}
+:is(.sg-tools,.builder .options) select:enabled { cursor:pointer }
+@supports selector(label:has(> select:enabled)) {
+  @media (forced-colors:none) {
+    :is(.sg-tools,.builder .options) select:enabled {
+      -webkit-appearance:none;
+      appearance:none;
+      padding-right:calc(var(--field-inset) + 23px);
+    }
+    :is(.sg-tools,.builder .options) label:has(>select:enabled)::after {
+      content:"";
+      pointer-events:none;
+      position:absolute;
+      right:calc(var(--field-inset) + 2px);
+      bottom:21px;
+      box-sizing:border-box;
+      width:8px;
+      height:8px;
+      border:solid currentColor;
+      border-width:0 1.6px 1.6px 0;
+      transform:rotate(45deg);
+    }
+  }
+}
+@media (max-width:600px) {
+  .sg-tools label { --field-inset:10px }
+}
+.builder { container-type:inline-size }
+@container (max-width:565px) {
+  .builder .options { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px }
+  .builder .options label:last-child { grid-column:1/-1 }
+}
+@container (max-width:365px) {
+  .builder .options:lang(en) { grid-template-columns:minmax(0,1fr) }
+  .builder .options label { --field-inset:10px }
+}
+</style></head><body class="g-page">
+<nav class="g-nav"><a class="g-brand" href="../../?lang=zh-CN"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#ffda63"/><path d="M12 9l11 7-11 7z" fill="#101012"/></svg>Explainer Video</a><div class="m-tabs"><a href="../../?lang=zh-CN#videos">视频模板</a><a href="../../?lang=zh-CN#thumbnails">缩略图</a><a href="#setup" aria-current="page">指南</a></div><a class="g-repo" href="https://github.com/doorlessai/explainer-video">GitHub ↗</a><a class="g-switch" hreflang="en" href="../../guides/">EN</a></nav>
+<main class="ev-manual"><aside><h1>制作第一条 3D 动画</h1><nav aria-label="操作步骤"><a href="#setup"><span>01</span>安装 Skill</a><a href="#template"><span>02</span>选择模板</a><a href="#preview"><span>03</span>生成预览</a><a href="#export"><span>04</span>检查并导出</a><a href="#cover"><span>05</span>制作缩略图</a></nav></aside><div><section id="setup"><h2><span>01</span>安装 Skill</h2><p>先在 Codex 或 Claude Code 里打开一个空文件夹。这个页面帮你写制作要求，动画由助手在你的电脑上生成。</p><div class="methods"><label><input type="radio" name="method" value="chat" checked><span>发给 Codex 或 Claude Code</span></label><label><input type="radio" name="method" value="terminal" ><span>终端安装</span></label></div>
+<div class="chat"><p>复制下面这段发给助手。后面的步骤都在同一个项目里继续。</p><div class="g-box"><pre class="g-prompt">请帮我安装 Explainer Video。优先复用已有完整仓库，否则克隆下面的仓库并在根目录运行 npm install。把 skills/explainer-video 接入当前助手，阅读 SKILL.md。先告诉我引擎目录和缺少的工具，暂不渲染。
+https://github.com/doorlessai/explainer-video</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></div>
+<div class="terminal"><p>准备好 Node.js 和 Git，在项目目录运行下面的命令。选择对应助手，完成后在该目录新建对话。</p><div class="g-box"><pre class="g-code">npx skills add doorlessai/explainer-video</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div><p>这条命令可能只装好 Skill。首次制作时，助手还需要联网下载完整引擎并安装依赖。</p></div><details><summary>怎么确认真的装好了</summary><p>把下面的检查发给助手。能读到 Skill、找到引擎和依赖，就可以继续。找不到 Skill 时先在项目里新开对话。缺引擎时先检查网络和引擎目录。</p><div class="g-box"><pre class="g-prompt">请确认你能读取 explainer-video Skill。找到引擎根目录，检查 core/runtime/stage.js、styles/ 和 node_modules/three。再检查 Node.js、npm、Git、FFmpeg、Chrome 或 Chromium、Python 3、Pillow 和 NumPy。告诉我第一处缺失及修复方法，已装好的不要重装。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></details></section><section id="template"><h2><span>02</span>选择模板</h2><p>先想清楚你要讲什么。点图片会换掉第 3、4 步的示例和检查要点。点「查看样片」能看原模板，练习只做其中一小段。</p><div class="scenes"><div><label><input type="radio" name="scene" value="0" checked><span><img src="../../cards/domino-chain-3d.webp" alt="" width="640" height="360" fetchpriority="high"><b>多米诺骨牌</b><small>解释连锁反应</small></span></label><a target="_blank" rel="noopener" aria-label="查看样片 · 多米诺骨牌" href="../../demos/domino-chain-3d/">查看样片 ↗</a></div><div><label><input type="radio" name="scene" value="1" ><span><img src="../../cards/realdata-3d-columns.webp" alt="" width="640" height="360" fetchpriority="high"><b>三维高度对比</b><small>比较数字大小</small></span></label><a target="_blank" rel="noopener" aria-label="查看样片 · 三维高度对比" href="../../demos/realdata-3d-columns/">查看样片 ↗</a></div><div><label><input type="radio" name="scene" value="2" ><span><img src="../../cards/macbook-3d-showcase.webp" alt="" width="640" height="360" fetchpriority="high"><b>产品亮相</b><small>演示产品功能</small></span></label><a target="_blank" rel="noopener" aria-label="查看样片 · 产品亮相" href="../../demos/macbook-3d-showcase/">查看样片 ↗</a></div></div><details><summary>想用其他模板怎么办</summary><p>打开模板库，点进喜欢的样片并复制提示词。用里面的模板编号替换第 3 步示例中的英文编号，再把镜头内容换成你的故事。告诉助手要保留哪部分，比如运镜、材质或灯光。</p><a class="covers" href="../../?lang=zh-CN#videos" target="_blank" rel="noopener">打开视频模板库 ↗</a></details></section><section id="preview"><h2><span>03</span>生成预览</h2><p>第一次建议直接用示例，脚本留空。把下方提示词发回刚才的对话，先拿到能播放的预览和开头、中段、结尾三张图。</p><div class="builder" hidden><div class="options"><label>画幅<select id="aspect"><option value="16:9">16:9 横屏</option><option value="9:16">9:16 竖屏</option></select></label><label>目标时长<select id="duration"><option value="10">10 秒</option><option value="20">20 秒</option><option value="30">30 秒</option></select></label><label>声音<select id="sound"><option value="silent">无声</option><option value="tts">在线配音</option><option value="file">已有录音</option></select></label></div><label for="idea">你的主题或脚本（可选）</label><textarea rows="2" id="idea" placeholder="留空就能试用上面选中的例子"></textarea><small id="tip"></small></div><div class="scene0"><div data-style="domino-chain-3d" data-story="钢球撞上第一块小骨牌。镜头跟着碰撞向前移，骨牌越来越大。最后拉远，用旁边的人衬托最后一块巨型骨牌。"><h3>发给助手 · 多米诺骨牌</h3><div class="g-box"><pre class="g-prompt">用 Explainer Video 的 domino-chain-3d 模板做一段 10 秒的 16:9 无声预览。
+钢球撞上第一块小骨牌。镜头跟着碰撞向前移，骨牌越来越大。最后拉远，用旁边的人衬托最后一块巨型骨牌。
+新建独立工程，先给我看预览，等我确认再导出。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></div></div><div class="scene1"><div data-style="realdata-3d-columns" data-story="从同一地面依次升起 20 米、50 米、80 米的三座虚构高塔。逐一标出高度，注明「示例数据」。最后用正面平视镜头同时展示三座塔。"><h3>发给助手 · 三维高度对比</h3><div class="g-box"><pre class="g-prompt">用 Explainer Video 的 realdata-3d-columns 模板做一段 10 秒的 16:9 无声预览。
+从同一地面依次升起 20 米、50 米、80 米的三座虚构高塔。逐一标出高度，注明「示例数据」。最后用正面平视镜头同时展示三座塔。
+新建独立工程，先给我看预览，等我确认再导出。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></div></div><div class="scene2"><div data-style="macbook-3d-showcase" data-story="从合上的笔记本电脑开始，开盖后转向正面。在虚构的笔记应用中搜索「计划」，显示一条匹配的笔记。最后停在搜索结果上。"><h3>发给助手 · 产品亮相</h3><div class="g-box"><pre class="g-prompt">用 Explainer Video 的 macbook-3d-showcase 模板做一段 10 秒的 16:9 无声预览。
+从合上的笔记本电脑开始，开盖后转向正面。在虚构的笔记应用中搜索「计划」，显示一条匹配的笔记。最后停在搜索结果上。
+新建独立工程，先给我看预览，等我确认再导出。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></div></div><details><summary>10 秒示例怎么分镜</summary><div class="scene0"><h3>多米诺骨牌</h3><ul><li>0–2 秒　近景看清钢球撞上第一块骨牌。</li><li>2–7 秒　贴地跟拍，骨牌逐块变大，镜头逐渐拉远。</li><li>7–10 秒　全景带出旁边的人，留时间看清大小反差。</li></ul></div><div class="scene1"><h3>三维高度对比</h3><ul><li>0–2 秒　露出基线、单位和第一座 20 米的塔。</li><li>2–7 秒　依次升起 50 米和 80 米两座塔，停稳再出数字。</li><li>7–10 秒　正面平视定格，让观众同时比较三座塔。</li></ul></div><div class="scene2"><h3>产品亮相</h3><ul><li>0–2 秒　开盖，屏幕转向观众。</li><li>2–7 秒　推近屏幕，输入关键词，出现一条匹配笔记。</li><li>7–10 秒　镜头停住，让观众读清搜索结果。</li></ul></div></details><details><summary>有完整脚本或录音怎么做</summary><ul><li>把脚本粘进上面的输入框，让助手保留原文，逐句列出对应动作和秒数。长稿先挑一个段落试镜。</li><li>在线配音先试听，再按实测声音长度排镜头。已有录音直接发到助手对话里，画面跟着录音走。</li><li>做竖屏时把并排的物体改成上下排列，字幕移进安全区。导出前用手机尺寸检查标注。</li></ul></details></section><section id="export"><h2><span>04</span>检查并导出</h2><p id="brief-note" hidden>用自己的脚本时，先逐镜对照原稿，核对专名、单位和数字，再看动作有没有落在对应的解说词上。</p><div id="example-review"><div class="scene0"><h3>多米诺骨牌 · 示例检查要点</h3><p>放慢看碰撞点。上一块接触后下一块才应倒下，最后一块要完整入镜。</p><details><summary>示例 只改一个镜头</summary><div class="g-box"><pre class="g-prompt">第二块骨牌提前倒了，让它等到第一块碰上再动。保留原运镜和结尾。先给我看修改后的这个镜头，暂时不用导出整片。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></details></div><div class="scene1"><h3>三维高度对比 · 示例检查要点</h3><p>暂停最后一帧。三个数字都要看清，80 米的塔看起来应是 20 米的四倍高。</p><details><summary>示例 只改一个镜头</summary><div class="g-box"><pre class="g-prompt">把结尾换成正面平视，避免透视扭曲高度比例。标注和节奏保持不变。先给我看修改后的这个镜头，暂时不用导出整片。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></details></div><div class="scene2"><h3>产品亮相 · 示例检查要点</h3><p>缩到手机大小，还能看清关键词和结果吗？先让屏幕转正，再开始输入。</p><details><summary>示例 只改一个镜头</summary><div class="g-box"><pre class="g-prompt">开盖后推近屏幕，给结果多留一秒。从开头扣回这一秒，保持总时长。先给我看修改后的这个镜头，暂时不用导出整片。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></details></div></div><p>用原速看一遍，重点看第一秒、动作最大处和结尾。哪里不对就告诉助手具体秒数和要改的一个动作。确认满意后再发下面这段。</p><div id="delivery"><div class="g-box"><pre class="g-prompt">先检查横竖两版，报告异常。通过后按确认的预览导出 1920 × 1080、30 fps 无声 MP4，给我文件路径和实际时长。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div></div><details><summary>预览或导出出错怎么办</summary><h3>白屏或画面不动</h3><p>请助手用同一个浏览器分别打开原样片和新工程。两者都失败就检查 Chrome 或 Chromium 路径及 CHROME_PATH。只有新工程出错就先查控制台第一条报错和素材路径。</p><h3>文字重叠或被裁掉</h3><p>让助手检查横竖两版，错开标注或精简文字，再复查同一时间点。下面的命令在引擎根目录检查内置骨牌样片。检查自己的作品时，把模板编号换成项目 HTML 的路径。</p><div class="g-box"><pre class="g-code">node core/render/readcheck.mjs domino-chain-3d --aspect both</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div><h3>有画面没声音或字幕慢了</h3><p>先单独播放旁白。干声就没声音时，检查 captions.json 里的语音引擎和 fallbackReason。干声正常就核对成片是否混入录音，并按这条录音重新对齐字幕。</p></details></section><section id="cover"><h2><span>05</span>制作缩略图</h2><p>打开缩略图库，选一个喜欢的构图。把它的编号和定稿脚本或无字幕的干净素材一起发给助手。成片做好后也能单独做封面。</p><a class="covers" href="../../?lang=zh-CN#thumbnails" target="_blank" rel="noopener">挑选缩略图 ↗</a><h3>做三版封面</h3><div class="g-box"><pre class="g-prompt">参考我选的缩略图构图，从视频真实内容提炼五句短文案。分别用大小反差、前后对比、悬念特写做三版。如果缺画面，先给我素材需求。素材齐全后每版交付 JPG、分层 SVG 和 project.json。视频、标题和简介保持不变。</pre><div class="g-clip"><button type="button" aria-live="polite" hidden>复制</button></div></div><p>把三版缩小到手机上的推荐卡片大小，看一眼能否认出主体、读清大字。缺 JPG 时，可以在缩略图编辑器里打开工程再导出。</p></section></div></main>
+<script src="../../guides/copy.js?v=4" defer></script><script src="../../guides/manual.js?v=6" defer></script>
+<footer class="g-foot"><a href="../../zh/resources/">资源库</a><a href="https://github.com/doorlessai/explainer-video">Doorless Labs · GitHub ↗</a></footer></body></html>
